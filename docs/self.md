@@ -6,6 +6,7 @@
 - `npm run create-self-user` 互動建立／重設帳號，不開放註冊。
 - `POST /auth/login`、`POST /auth/logout`、`GET /auth/me`。
 - `GET /entries?page=1&limit=20&kind=mood&from=ISO&to=ISO&q=文字`：limit 1–100，回傳 entries/total/page/pages，刪除最後一頁後自動夾至有效頁碼。kind=journal 排除回診；stats=1 回傳完整篩選範圍的統計、最近 14 筆心情及下次回診，timezone 指定天數計算時區，today 指定下次回診的起始時間。
+- `GET /entries` 支援 `sort=desc`（預設，新的在前）與 `sort=asc`（舊的在前），依 occurredAt 與同方向的 _id 排序後分頁。
 - `POST /entries`、`PUT /entries/:id`、`DELETE /entries/:id`；更新／刪除需傳 `version`。
 - 支援 mood、sleep、body、medication、reflection、diet、appointment，欄位定義見 `src/self/validation.js`。
 - `POST /images`：multipart 的 file 欄位，一次一張、5 MB 上限、JPEG/PNG/WebP；檢查 MIME 與檔頭。

@@ -588,6 +588,32 @@ describe('Self private journal', () => {
         .total,
     ).toBe(0);
   });
+  it('sorts the complete filtered result before pagination in either direction', async () => {
+    const rows = await Entry.insertMany(
+      ['2026-11-26T02:00:00Z', '2026-11-25T12:00:00Z', '2026-11-26T02:00:00Z', '2026-11-26T03:00:00Z'].map((occurredAt) => ({
+        ...samples[0],
+        owner: owner.user._id,
+        occurredAt,
+        title: '排序測試',
+      })),
+    );
+    const expected = [rows[1], rows[0], rows[2], rows[3]].map((row) => String(row._id));
+    const params = '/entries?kind=journal&q=排序測試&from=2026-11-25T00:00:00Z&to=2026-11-27T00:00:00Z';
+    for (const sort of ['asc', 'desc']) {
+      const ids = [];
+      for (const page of [1, 2]) {
+        const result = await call(owner, 'get', `${params}&sort=${sort}&limit=2&page=${page}&stats=1`);
+        expect(result.status).toBe(200);
+        expect(result.body.total).toBe(4);
+        expect(result.body.stats.moodCount).toBe(4);
+        ids.push(...result.body.entries.map((entry) => entry.id));
+      }
+      expect(ids).toEqual(sort === 'asc' ? expected : [...expected].reverse());
+    }
+    const defaultResult = await call(owner, 'get', params);
+    expect(defaultResult.body.entries.map((entry) => entry.id)).toEqual([...expected].reverse());
+    expect((await call(owner, 'get', `${params}&sort=invalid`)).status).toBe(422);
+  });
   it('validates optional 0–10 risk scores and preserves unrecorded legacy values', async () => {
     const data = {
       score: 5,

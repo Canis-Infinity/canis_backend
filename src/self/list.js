@@ -18,6 +18,7 @@ const querySchema = z.object({
   q: z.string().trim().max(200).default(''),
   page: z.coerce.number().int().min(1).max(100000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(100),
+  sort: z.enum(['asc', 'desc']).default('desc'),
   stats: z.literal('1').optional(),
   timezone: z
     .string()
@@ -48,8 +49,9 @@ module.exports = async function list(req, serialize) {
   const total = await Entry.countDocuments(filter);
   const pages = Math.ceil(total / query.limit);
   const page = Math.min(query.page, Math.max(1, pages));
+  const direction = query.sort === 'asc' ? 1 : -1;
   const entries = await Entry.find(filter)
-    .sort({ occurredAt: -1, _id: -1 })
+    .sort({ occurredAt: direction, _id: direction })
     .skip((page - 1) * query.limit)
     .limit(query.limit)
     .lean();
