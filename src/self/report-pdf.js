@@ -1,6 +1,6 @@
 const { z } = require('zod');
 const inputSchema = z.object({
-  html: z.string().min(1).max(1000000),
+  html: z.string().min(1).max(20 * 1024 * 1024),
   css: z.string().min(1).max(700000),
   theme: z.enum(['light', 'dark']),
 });

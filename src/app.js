@@ -16,6 +16,8 @@ function createApp() {
 
   app.use(requestContext);
   app.use(requestLogger);
+  // Only PDF snapshots need the larger body allowance; other APIs stay at 2 MB.
+  app.post('/api/self/report-pdf', express.json({ limit: '20mb' }));
   app.use(express.json({ limit: '2mb' }));
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 

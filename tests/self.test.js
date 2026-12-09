@@ -212,7 +212,8 @@ describe('Self private journal', () => {
       const input = {
         theme: 'light',
         css: '@page{size:A4;margin:15mm}',
-        html: `<h1>回診摘要</h1><img src="https://self-pdf.invalid/api/self/images/${image._id}">`,
+        // Exceed both the former 1M-character HTML cap and 2 MB JSON cap.
+        html: `<!--${'摘要'.repeat(600000)}--><h1>回診摘要</h1><img src="https://self-pdf.invalid/api/self/images/${image._id}">`,
       };
       const result = await call(owner, 'post', '/report-pdf', input);
       expect(result.status).toBe(200);
@@ -235,6 +236,13 @@ describe('Self private journal', () => {
         })
       ).status,
     ).toBe(422);
+  });
+  it('allows PDF snapshots above 2 MB but keeps route-specific body limits', async () => {
+    const input = { html: 'x'.repeat(3 * 1024 * 1024), css: 'body{}', theme: 'light' };
+    expect((await call(null, 'post', '/report-pdf', input)).status).toBe(401);
+    expect((await call(null, 'post', '/entries', input)).status).toBe(413);
+    input.html = 'x'.repeat(20 * 1024 * 1024);
+    expect((await call(null, 'post', '/report-pdf', input)).status).toBe(413);
   });
   it('requires login, supports login/logout and has no public registration', async () => {
     expect((await call(null, 'get', '/entries')).status).toBe(401);
