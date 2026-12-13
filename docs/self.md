@@ -3,7 +3,8 @@
 前端位於同層 `self`，完整部署與使用說明見 `../self/README.md`（由 workspace 根目錄計）。
 
 - 路徑 `/api/self`，資料使用既有 MongoDB 的 `self_*` collections。
-- `npm run create-self-user` 互動建立／重設帳號，不開放註冊。
+- `npm run create-self-user` 互動建立／重設帳號。
+- `POST /auth/register` 建立待核准帳號，成功後依設定寄送管理員通知。
 - `POST /auth/login`、`POST /auth/logout`、`GET /auth/me`。
 - `PATCH /auth/profile` 僅接受本人名稱 `{ name }`，去除前後空白後限 1–80 字，回傳 `{ name }`。
 - `POST /auth/password` 接受 `{ currentPassword, newPassword, confirmPassword }`，新密碼至少 12 字元、最多 72 UTF-8 bytes，須與原密碼不同且確認一致。每帳號每 15 分鐘最多 10 次，超過回傳 429。成功回傳 `{ ok: true }` 並登出所有裝置。帳號與工作階段的 credentialVersion 缺值視為 0，首次改密碼時遞增，不需批次回填。

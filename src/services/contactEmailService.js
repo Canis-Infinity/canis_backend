@@ -1,3 +1,4 @@
+const { sendEmail } = require('./resend');
 const env = require('../config/env');
 
 function escapeHtml(value = '') {
@@ -24,29 +25,11 @@ function createContactEmail(contact) {
 }
 
 async function sendContactNotification(contact) {
-  if (!env.resendApiKey || !env.contactFromEmail || !env.contactToEmail) {
-    return { status: 'skipped', error: 'Resend 尚未設定' };
-  }
-
-  const email = createContactEmail(contact);
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.resendApiKey}`,
-      'Content-Type': 'application/json',
-      'Idempotency-Key': `contact-${contact._id}`,
-    },
-    body: JSON.stringify({
-      from: env.contactFromEmail,
-      to: [env.contactToEmail],
-      reply_to: contact.email,
-      ...email,
-    }),
+  return sendEmail({
+    to: env.contactToEmail,
+    key: `contact-${contact._id}`,
+    message: { reply_to: contact.email, ...createContactEmail(contact) },
   });
-
-  if (!response.ok) throw new Error(`Resend API 回應 ${response.status}`);
-  const result = await response.json();
-  return { status: 'sent', messageId: result.id || '' };
 }
 
 module.exports = { sendContactNotification };

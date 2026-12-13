@@ -1,4 +1,5 @@
 const bcrypt = require('bcrypt');
+const { notifyRegistration } = require('../../services/registrationEmail');
 const crypto = require('crypto');
 const { ThriftUser } = require('../models');
 const schema = require('../validation');
@@ -13,11 +14,12 @@ const dummyHash = bcrypt.hashSync(
 
 async function register(body) {
   const input = schema.register.parse(body);
-  await ThriftUser.create({
+  const user = await ThriftUser.create({
     name: input.name,
     email: input.email, phone: input.phone, contact: input.contact,
     passwordHash: await bcrypt.hash(input.password, passwordCost)
   });
+  void notifyRegistration('thrift', user);
   return { message: '註冊成功，現在可以登入' };
 }
 

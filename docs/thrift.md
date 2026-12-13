@@ -25,6 +25,7 @@ docker compose exec backend npm run create-thrift-admin
 
 - `GET /catalog`：公開上架商品及分類。
 - `GET /images/:id`：商品圖片。
+- 公開註冊成功後帳號直接啟用，依設定寄送管理員通知。
 - `POST /auth/register|login|logout`、`GET /auth/me`、`PATCH /auth/profile`、`POST /auth/password`。
 - `POST /checkout`：訪客／會員下單，body 為 customer、items、note、UUID key。
 - `GET /orders`：僅本人會員訂單。

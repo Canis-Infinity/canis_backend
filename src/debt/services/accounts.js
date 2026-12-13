@@ -1,4 +1,5 @@
 const bcrypt = require('bcrypt');
+const { notifyRegistration } = require('../../services/registrationEmail');
 const crypto = require('crypto');
 const { DebtUser } = require('../models');
 const schema = require('../validation');
@@ -13,11 +14,12 @@ const dummyHash = bcrypt.hashSync(
 
 async function register(body) {
   const input = schema.register.parse(body);
-  await DebtUser.create({
+  const user = await DebtUser.create({
     name: input.name,
     email: input.email,
     passwordHash: await bcrypt.hash(input.password, passwordCost)
   });
+  void notifyRegistration('debt', user);
   return { message: '註冊成功，請等待管理員核准後再登入' };
 }
 

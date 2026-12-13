@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 async function main() {
   const mongo = await MongoMemoryServer.create();
+  process.env.REGISTRATION_TO_EMAIL = '';
   process.env.MONGODB_CONNECT = mongo.getUri('self_e2e');
   process.env.LOG_LEVEL = 'error';
   process.env.PASSWORD_HASH = 'isolated-self-e2e';

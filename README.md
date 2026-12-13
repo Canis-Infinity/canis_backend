@@ -25,9 +25,16 @@ Compose 預設 CORS 已包含 `link.canis.world` 與 `dashboard.canis.world`。�
 RESEND_API_KEY=re_xxxxx
 CONTACT_FROM_EMAIL="Canis Den <contact@canis.world>"
 CONTACT_TO_EMAIL=admin@canis.world
+REGISTRATION_TO_EMAIL=
 ```
 
 `CONTACT_FROM_EMAIL` 的網域必須先在 Resend 驗證。Resend 金鑰只放 backend，不要放在 canis-den 的公開環境變數。未設定 Resend 時聯絡資料仍會保存，`emailDelivery.status` 會記為 `skipped`。
+
+### 註冊通知
+
+Self、Debt、Thrift 的公開註冊成功後，後端透過 Resend 寄送純文字通知。設置 `REGISTRATION_TO_EMAIL` 為管理員的單一信箱，沿用 `RESEND_API_KEY` 和 `CONTACT_FROM_EMAIL`，不使用聯絡表單收件人作為備援。留空即停用。修改環境變數後在伺服器執行 `docker compose up -d backend` 更新容器設定。
+
+通知包含站名、名稱、信箱、台灣時間與帳號狀態。無效或重複申請、審核及管理腳本建立帳號不寄信。通知不阻塞註冊，暫時性錯誤會使用同一識別碼重試一次，最終失敗會記錄站別及錯誤狀態。程序中止不會自動補寄。
 
 Dashboard 上傳的頭像會保存至 `public/uploads/profile`，Docker compose 已將整個 `public` 目錄掛載到主機，因此重建 container 不會遺失圖片。
 

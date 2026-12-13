@@ -34,6 +34,7 @@ const env = {
   resendApiKey: process.env.RESEND_API_KEY || '',
   contactFromEmail: process.env.CONTACT_FROM_EMAIL || '',
   contactToEmail: process.env.CONTACT_TO_EMAIL || '',
+  registrationToEmail: process.env.REGISTRATION_TO_EMAIL?.trim() || '',
 };
 
 module.exports = env;

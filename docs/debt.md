@@ -14,7 +14,7 @@
 
 | 方法 | 路徑（前綴 `/api/debt`） | 用途 |
 | --- | --- | --- |
-| POST | `/auth/register` | 註冊待核准帳號 |
+| POST | `/auth/register` | 註冊待核准帳號，成功後依設定寄送管理員通知 |
 | POST | `/auth/login` | 核准帳號登入，設定獨立 HttpOnly cookie |
 | POST | `/auth/logout` | 撤銷 session |
 | GET | `/auth/me` | 目前使用者 |
