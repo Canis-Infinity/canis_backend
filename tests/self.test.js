@@ -472,6 +472,80 @@ describe('Self private journal', () => {
       (await call(owner, 'delete', `/entries/${id}`, { version: 1 })).status,
     ).toBe(200);
   });
+  it('accepts legacy sessions until the credential version changes', async () => {
+    await User.updateOne(
+      { _id: owner.user._id },
+      { $unset: { credentialVersion: 1 } },
+    );
+    await Session.updateOne(
+      { user: owner.user._id },
+      { $unset: { credentialVersion: 1 } },
+    );
+    expect((await call(owner, 'get', '/auth/me')).status).toBe(200);
+    await User.updateOne(
+      { _id: owner.user._id },
+      { $inc: { credentialVersion: 1 } },
+    );
+    expect((await call(owner, 'get', '/auth/me')).status).toBe(401);
+  });
+  it('only allows updating the signed-in user name', async () => {
+    const rename = (body) => call(owner, 'patch', '/auth/profile', body);
+    expect((await call(null, 'patch', '/auth/profile', {})).status).toBe(401);
+    for (const body of [
+      { name: ' ' },
+      { name: 'x'.repeat(81) },
+      { name: '新名', role: 'admin' },
+    ])
+      expect((await rename(body)).status).toBe(422);
+    expect((await rename({ name: ' 新名 ' })).body).toEqual({ name: '新名' });
+    expect((await call(owner, 'get', '/auth/me')).body.user.name).toBe('新名');
+    expect((await call(other, 'get', '/auth/me')).body.user.name).toBe('測試');
+  });
+  it('checks the current password and revokes only the owner sessions', async () => {
+    const currentPassword = 'self-test-password';
+    const newPassword = 'updated-test-password';
+    const login = (password) =>
+      call(null, 'post', '/auth/login', { email: owner.user.email, password });
+    const second = {
+      cookie: (await login(currentPassword)).headers['set-cookie'][0].split(
+        ';',
+      )[0],
+    };
+    const change = (overrides, who = owner) =>
+      call(who, 'post', '/auth/password', {
+        currentPassword,
+        newPassword,
+        confirmPassword: newPassword,
+        ...overrides,
+      });
+    expect((await change({}, null)).status).toBe(401);
+    for (const invalid of [
+      { currentPassword: 'wrong' },
+      { confirmPassword: 'different' },
+      { newPassword: 'short', confirmPassword: 'short' },
+      { newPassword: currentPassword, confirmPassword: currentPassword },
+      { newPassword: '字'.repeat(25), confirmPassword: '字'.repeat(25) },
+    ])
+      expect((await change(invalid)).status).toBe(422);
+    const result = await change({});
+    expect(result.body).toEqual({ ok: true });
+    expect(result.headers['set-cookie'][0]).toMatch(/^self_session=;/);
+    for (const who of [owner, second])
+      expect((await call(who, 'get', '/auth/me')).status).toBe(401);
+    expect((await call(other, 'get', '/auth/me')).status).toBe(200);
+    expect((await login(currentPassword)).status).toBe(401);
+    const fresh = await login(newPassword);
+    expect(fresh.status).toBe(200);
+    expect(
+      (
+        await call(
+          { cookie: fresh.headers['set-cookie'][0].split(';')[0] },
+          'get',
+          '/auth/me',
+        )
+      ).status,
+    ).toBe(200);
+  });
   it('isolates reminders and updates one period at a time', async () => {
     const read = async (who) =>
       (await call(who, 'get', '/auth/me')).body.user.reminders;

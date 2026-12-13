@@ -24,6 +24,7 @@ const {
   ensureIndexes,
 } = require('./models');
 const schema = require('./validation');
+const account = require('./account');
 const wrap = (fn) => (req, res, next) =>
   Promise.resolve(fn(req, res, next)).catch(next);
 const fail = (status, message) =>
@@ -145,6 +146,7 @@ router.post(
     const sessionAge = 7 * 86400000;
     await Session.create({
       user: user._id,
+      credentialVersion: user.credentialVersion,
       tokenHash: hash(token),
       expiresAt: new Date(Date.now() + sessionAge),
     });
@@ -174,7 +176,11 @@ router.use(
       expiresAt: { $gt: new Date() },
     });
     const user = session && (await User.findById(session.user));
-    if (!user || user.status !== 'approved')
+    if (
+      !user ||
+      user.status !== 'approved' ||
+      user.credentialVersion !== session.credentialVersion
+    )
       throw fail(401, '登入已過期，請重新登入');
     req.selfUser = user;
     next();
@@ -182,6 +188,28 @@ router.use(
 );
 router.get('/auth/me', (req, res) =>
   res.json({ user: sessionUser(req.selfUser) }),
+);
+router.patch(
+  '/auth/profile',
+  wrap(async (req, res) => {
+    res.json(await account.rename(req.selfUser._id, req.body));
+  }),
+);
+router.post(
+  '/auth/password',
+  rateLimit({
+    windowMs: 900000,
+    limit: 10,
+    keyGenerator: (req) => String(req.selfUser._id),
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { message: '密碼變更嘗試過多，請稍後再試' },
+  }),
+  wrap(async (req, res) => {
+    await account.updatePassword(req.selfUser, req.body);
+    res.clearCookie('self_session', cookies(req));
+    res.json({ ok: true });
+  }),
 );
 router.patch(
   '/settings/reminders',

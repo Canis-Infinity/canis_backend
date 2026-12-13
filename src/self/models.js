@@ -17,6 +17,7 @@ const definitions = {
         reviewedBy: Schema.Types.ObjectId,
         reviewedAt: Date,
         email: { type: String, unique: true },
+        credentialVersion: { type: Number, default: 0 },
         passwordHash: { type: String, select: false },
       },
       options,
@@ -27,6 +28,7 @@ const definitions = {
     new Schema(
       {
         user: Schema.Types.ObjectId,
+        credentialVersion: { type: Number, default: 0 },
         tokenHash: { type: String, unique: true },
         expiresAt: { type: Date, expires: 0 },
       },
