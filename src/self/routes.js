@@ -78,6 +78,10 @@ const publicUser = (u) => ({
   version: u.__v,
   createdAt: u.createdAt,
 });
+const sessionUser = (user) => ({
+  ...publicUser(user),
+  reminders: user.reminders ?? [],
+});
 router.post(
   '/auth/register',
   rateLimit({
@@ -148,7 +152,7 @@ router.post(
       ...cookies(req),
       maxAge: sessionAge,
     });
-    res.json({ user: publicUser(user) });
+    res.json({ user: sessionUser(user) });
   }),
 );
 router.post(
@@ -177,7 +181,21 @@ router.use(
   }),
 );
 router.get('/auth/me', (req, res) =>
-  res.json({ user: publicUser(req.selfUser) }),
+  res.json({ user: sessionUser(req.selfUser) }),
+);
+router.patch(
+  '/settings/reminders',
+  wrap(async (req, res) => {
+    const { key, enabled } = schema.reminder.parse(req.body);
+    const change = { reminders: key };
+    const user = await User.findOneAndUpdate(
+      { _id: req.selfUser._id, status: 'approved' },
+      enabled ? { $addToSet: change } : { $pull: change },
+      { new: true },
+    );
+    if (!user) throw fail(401, '請重新登入');
+    res.json({ reminders: user.reminders });
+  }),
 );
 router.use('/admin', (req, res, next) =>
   req.selfUser.role === 'admin'

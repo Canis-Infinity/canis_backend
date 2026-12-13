@@ -425,6 +425,15 @@ describe('Self private journal', () => {
           })
         ).status,
       ).toBe(201);
+    const lateNight = await call(owner, 'post', '/entries', {
+      ...diet,
+      data: { meal: 'lateNight', food: '粥', appetite: 5 },
+    });
+    expect(lateNight.status).toBe(201);
+    expect(lateNight.body.entry.data.meal).toBe('lateNight');
+    await call(owner, 'delete', `/entries/${lateNight.body.entry.id}`, {
+      version: 0,
+    });
     const drink = await call(owner, 'post', '/entries', {
       ...diet,
       data: { meal: 'drink', food: '無糖茶', appetite: 5 },
@@ -462,6 +471,25 @@ describe('Self private journal', () => {
     expect(
       (await call(owner, 'delete', `/entries/${id}`, { version: 1 })).status,
     ).toBe(200);
+  });
+  it('isolates reminders and updates one period at a time', async () => {
+    const read = async (who) =>
+      (await call(who, 'get', '/auth/me')).body.user.reminders;
+    const update = (key, enabled, who = owner) =>
+      call(who, 'patch', '/settings/reminders', { key, enabled });
+    expect(await read(owner)).toEqual([]);
+    expect((await update('morning', true, null)).status).toBe(401);
+    expect((await update('invalid', true)).status).toBe(422);
+    expect((await update('morning', 'false')).status).toBe(422);
+    await update('morning', true);
+    await update('morning', true);
+    await update('bedtime', true);
+    expect(await read(owner)).toEqual(['morning', 'bedtime']);
+    await update('morning', false);
+    expect(await read(owner)).toEqual(['bedtime']);
+    await update('diet', true);
+    expect(await read(owner)).toEqual(['bedtime', 'diet']);
+    expect(await read(other)).toEqual([]);
   });
   it('validates the new medication and appointment fields with readable messages', async () => {
     const missingMood = await call(owner, 'post', '/entries', {

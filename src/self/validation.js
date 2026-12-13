@@ -8,15 +8,28 @@ const base = {
   note: text.default(''),
   images: z.array(id).max(4).default([]),
 };
+const medicationPeriod = z.enum(['morning', 'noon', 'evening', 'bedtime'], {
+  error: '請選擇用藥時段',
+});
+const reminder = z.strictObject({
+  key: z.union([
+    medicationPeriod,
+    z.enum(['mood', 'sleep', 'reflection', 'diet', 'body']),
+  ]),
+  enabled: z.boolean(),
+});
 const entry = z.discriminatedUnion('kind', [
   z.object({
     ...base,
     kind: z.literal('diet'),
     data: z
       .object({
-        meal: z.enum(['breakfast', 'lunch', 'dinner', 'snack', 'drink'], {
-          error: '請選擇餐別',
-        }),
+        meal: z.enum(
+          ['breakfast', 'lunch', 'dinner', 'lateNight', 'snack', 'drink'],
+          {
+            error: '請選擇餐別',
+          },
+        ),
         food: z.string().trim().max(4100).default(''),
         drinks: z.string().trim().max(1000).default(''),
         appetite: z
@@ -96,9 +109,7 @@ const entry = z.discriminatedUnion('kind', [
     ...base,
     kind: z.literal('medication'),
     data: z.object({
-      period: z.enum(['morning', 'noon', 'evening', 'bedtime'], {
-        error: '請選擇用藥時段',
-      }),
+      period: medicationPeriod,
       status: z.enum(['taken', 'skipped'], { error: '請選擇是否服用' }),
       medicine: z.string().max(120).optional(),
       dose: z.string().max(100).optional(),
@@ -129,4 +140,4 @@ const entry = z.discriminatedUnion('kind', [
     }),
   }),
 ]);
-module.exports = { id, entry };
+module.exports = { id, entry, reminder };

@@ -7,6 +7,7 @@ const definitions = {
     new Schema(
       {
         name: String,
+        reminders: [String],
         status: {
           type: String,
           enum: ['pending', 'approved', 'rejected', 'suspended'],
