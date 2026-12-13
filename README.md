@@ -26,15 +26,18 @@ RESEND_API_KEY=re_xxxxx
 CONTACT_FROM_EMAIL="Canis Den <contact@canis.world>"
 CONTACT_TO_EMAIL=admin@canis.world
 REGISTRATION_TO_EMAIL=
+NOTIFICATION_DOMAIN=canis.world
 ```
 
 `CONTACT_FROM_EMAIL` 的網域必須先在 Resend 驗證。Resend 金鑰只放 backend，不要放在 canis-den 的公開環境變數。未設定 Resend 時聯絡資料仍會保存，`emailDelivery.status` 會記為 `skipped`。
 
 ### 註冊通知
 
-Self、Debt、Thrift 的公開註冊成功後，後端透過 Resend 寄送純文字通知。設置 `REGISTRATION_TO_EMAIL` 為管理員的單一信箱，沿用 `RESEND_API_KEY` 和 `CONTACT_FROM_EMAIL`，不使用聯絡表單收件人作為備援。留空即停用。修改環境變數後在伺服器執行 `docker compose up -d backend` 更新容器設定。
+Self、Debt、Thrift 的公開註冊成功後，後端透過 Resend 寄送 HTML 通知，並附上純文字版本。設置 `REGISTRATION_TO_EMAIL` 為管理員的單一信箱，沿用 `RESEND_API_KEY` 和 `CONTACT_FROM_EMAIL`，不使用聯絡表單收件人作為備援。留空即停用。修改環境變數後在伺服器執行 `docker compose up -d backend` 更新容器設定。
 
 通知包含站名、名稱、信箱、台灣時間與帳號狀態。無效或重複申請、審核及管理腳本建立帳號不寄信。通知不阻塞註冊，暫時性錯誤會使用同一識別碼重試一次，最終失敗會記錄站別及錯誤狀態。程序中止不會自動補寄。
+
+註冊與訂單通知採用響應式表格、行內樣式和台灣時間。設定 `NOTIFICATION_DOMAIN` 為三站共用的根網域（不含協定或路徑），即可顯示前往各站管理頁的 HTTPS 按鈕，仍需登入並通過權限檢查。未設定或格式無效時省略按鈕。
 
 Thrift 新訂單也會透過同一寄件服務通知各商品建立者，收件人依商品歸屬決定。部署與既有商品遷移見 [Thrift 說明](docs/thrift.md)。
 

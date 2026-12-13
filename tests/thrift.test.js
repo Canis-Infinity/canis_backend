@@ -42,9 +42,9 @@ describe('thrift standalone MongoDB shop', () => {
     const original = { ...env };
     const send = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ id: 'test' }));
     try {
-      Object.assign(env, { resendApiKey: 'mock', contactFromEmail: 'sender@example.test' });
+      Object.assign(env, { notificationDomain: 'example.test', resendApiKey: 'mock', contactFromEmail: 'sender@example.test' });
       const second = await account('admin');
-      const first = await addProduct({ name: '第一商品', quantity: 2 });
+      const first = await addProduct({ name: '第一商品 <b>精選</b>', quantity: 2 });
       const extra = await addProduct({ name: '第二商品' });
       const other = (await call(second, 'post', '/admin/products', productInput({ name: '另一賣家' }))).body.record;
       const edit = { ...productInput({ name: '另一賣家' }), version: 0 };
@@ -57,6 +57,12 @@ describe('thrift standalone MongoDB shop', () => {
       const messages = send.mock.calls.map(([, options]) => JSON.parse(options.body));
       const firstMail = messages.find(mail => mail.to[0] === admin.user.email);
       const secondMail = messages.find(mail => mail.to[0] === second.user.email);
+      expect(firstMail.html).toContain('第一商品 &lt;b&gt;精選&lt;/b&gt;');
+      expect(firstMail.html).toContain('NT$ 1,000');
+      expect(firstMail.html).toContain('https://thrift.example.test/admin/orders');
+      expect(firstMail.html).not.toContain('另一賣家');
+      expect(secondMail.html).not.toContain('第一商品');
+      expect(secondMail.html).toContain('另一賣家');
       expect(firstMail.text).toContain('第一商品');
       expect(firstMail.text).toContain('第二商品');
       expect(firstMail.text).toContain('NT$ 1000');

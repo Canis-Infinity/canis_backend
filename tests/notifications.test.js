@@ -25,6 +25,7 @@ describe('notification delivery', () => {
       contactFromEmail: 'sender@example.test',
       contactToEmail: 'contact@example.test',
       registrationToEmail: 'signup@example.test',
+      notificationDomain: 'example.test',
     });
   });
   afterEach(() => {
@@ -74,11 +75,32 @@ describe('notification delivery', () => {
       );
       expect(message.text).toContain(input.email);
       expect(message.text).toContain(input.name);
+      expect(message.html).toContain(input.name);
+      expect(message.html).toContain(input.email);
+      expect(message.html).toContain(site === 'Thrift' ? '已啟用' : '待核准');
+      const path = site === 'Thrift' ? '/admin/users' : '/admin';
+      expect(message.html).toContain(
+        `href="https://${site.toLowerCase()}.example.test${path}"`,
+      );
       expect(options.body).not.toMatch(
         /test-password|0912345678|private-contact|passwordHash/,
       );
     },
   );
+  it('escapes profile data and omits invalid admin links', async () => {
+    env.notificationDomain = 'example.test/redirect';
+    await notifyRegistration('self', {
+      _id: 'registration',
+      name: '<img src=x> & "姓名"',
+      email: 'sample@example.test',
+      createdAt: new Date(),
+      status: 'pending',
+    });
+    const { html, text } = JSON.parse(send.mock.calls[0][1].body);
+    expect(html).toContain('&lt;img src=x&gt; &amp; &quot;姓名&quot;');
+    expect(html).not.toMatch(/<img|href=/);
+    expect(text).toContain('<img src=x>');
+  });
   it('does not fail a registration when the provider rejects mail', async () => {
     send.mockResolvedValueOnce(new Response(null, { status: 403 }));
     const result = await register('Self', {
