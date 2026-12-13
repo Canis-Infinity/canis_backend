@@ -3,6 +3,8 @@ const mongoose = require('mongoose');
 const { z } = require('zod');
 const { ThriftStore: Store, ThriftImage: Image } = require('../models');
 const schema = require('../validation');
+const { publicProduct } = require('../utils/serializers');
+const { notifyOwners } = require('./orderEmail');
 const { fail } = require('../utils/http');
 async function read(projection) {
   const existing = await Store.findById('shop').select(projection).lean();
@@ -29,17 +31,21 @@ function find(list, id, version) {
 }
 function touch(record) { record.version++; record.updatedAt = new Date().toISOString(); }
 function create(input) { return { ...input, id: String(new mongoose.Types.ObjectId()), version: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }; }
-async function saveProduct(id, body) {
+async function saveProduct(id, body, creatorId) {
   const { version, ...fields } = body;
   const input = schema.product.parse(fields);
   if (id) z.number().int().min(0).parse(version);
   if ((await Image.countDocuments({ _id: { $in: input.images } })) !== new Set(input.images).size) throw fail(422, '商品圖片不存在');
   return mutate(state => {
     if (input.category) find(state.categories, input.category);
-    if (!id) { const product = create({ ...input, deleted: false }); state.products.unshift(product); return product; }
+    if (!id) {
+      const product = create({ ...input, createdBy: schema.id.parse(creatorId), deleted: false });
+      state.products.unshift(product);
+      return publicProduct(product);
+    }
     const product = find(state.products, id, version);
     if (product.deleted) throw fail(404, '商品已刪除');
-    Object.assign(product, input); touch(product); return product;
+    Object.assign(product, input); touch(product); return publicProduct(product);
   });
 }
 async function deleteProduct(id, version) {
@@ -76,16 +82,22 @@ async function deleteCategory(id, version) {
 async function checkout(body, user) {
   const input = schema.checkout.parse(body);
   const fingerprint = crypto.createHash('sha256').update(JSON.stringify({ ...input, owner: user?.id || null })).digest('hex');
-  return mutate(state => {
+  const result = await mutate(state => {
     const receipt = state.receipts.find(r => r.key === input.key);
     if (receipt) {
       if (receipt.fingerprint !== fingerprint) throw fail(409, '此送單編號已使用，請重新結帳');
-      return find(state.orders, receipt.order);
+      return { order: find(state.orders, receipt.order) };
     }
     const items = reserve(state, input.items);
     const order = create({ ...input, token: crypto.randomBytes(32).toString('hex'), items, total: total(items), owner: user?.id || null, status: 'pending', number: `T${new Date().toISOString().slice(0, 10).replaceAll('-', '')}-${crypto.randomBytes(6).toString('hex').toUpperCase()}` });
-    state.orders.unshift(order); state.receipts.push({ key: input.key, fingerprint, order: order.id }); return order;
+    state.orders.unshift(order);
+    state.receipts.push({ key: input.key, fingerprint, order: order.id });
+    const creators = new Map(state.products.map(p => [p.id, p.createdBy]));
+    return { order, creators };
   });
+  // Only the winning write gets a creator map. Replays must not send again.
+  if (result.creators) void notifyOwners(result.order, result.creators);
+  return result.order;
 }
 const total = items => items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 function reserve(state, items, previous = []) {

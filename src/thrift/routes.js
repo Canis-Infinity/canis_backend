@@ -4,7 +4,7 @@ const { rateLimit } = require('express-rate-limit');
 const { z } = require('zod');
 const { ThriftUser: User, ThriftSession: Session, ThriftImage: Image, ensureThriftIndexes } = require('./models');
 const { asyncRoute, fail } = require('./utils/http');
-const { publicUser, withOrderImages } = require('./utils/serializers');
+const { publicProduct, publicUser, withOrderImages } = require('./utils/serializers');
 const { getToken } = require('./utils/cookies');
 const sessions = require('./services/sessions');
 const commerce = require('./services/commerce');
@@ -13,7 +13,7 @@ const { requestGuard, requireSession, requireAdmin, errorHandler } = require('./
 router.use(requestGuard);
 router.use(asyncRoute(async (req, res, next) => { await ensureThriftIndexes(); next(); }));
 router.use('/auth', require('./routes/auth'));
-router.get('/catalog', asyncRoute(async (req, res) => { const s = await commerce.read('products categories'); res.json({ products: s.products.filter(p => !p.deleted && p.active), categories: s.categories }); }));
+router.get('/catalog', asyncRoute(async (req, res) => { const s = await commerce.read('products categories'); res.json({ products: s.products.filter(p => !p.deleted && p.active).map(publicProduct), categories: s.categories }); }));
 router.get('/cart-products', asyncRoute(async (req, res) => {
   const query = z.object({ ids: z.string().max(1249).default('') }).parse(req.query);
   const ids = new Set(z.array(schema.id).max(50).parse(query.ids ? query.ids.split(',') : []));
@@ -50,10 +50,10 @@ router.get('/admin/data', asyncRoute(async (req, res) => {
     !section || section === 'users' ? User.find().sort({ createdAt: -1 }).then(rows => rows.map(publicUser)) : Promise.resolve([]),
   ]);
   const products = new Map((s.products || []).map(p => [p.id, p]));
-  res.json({ products: (s.products || []).filter(p => !p.deleted), categories: s.categories || [], orders: (s.orders || []).map(o => withOrderImages(o, products)), users });
+  res.json({ products: (s.products || []).filter(p => !p.deleted).map(publicProduct), categories: s.categories || [], orders: (s.orders || []).map(o => withOrderImages(o, products)), users });
 }));
 for (const [plural, singular] of [['products', 'Product'], ['categories', 'Category']]) {
-  router.post(`/admin/${plural}`, asyncRoute(async (req, res) => res.status(201).json({ record: await commerce[`save${singular}`](null, req.body) })));
+  router.post(`/admin/${plural}`, asyncRoute(async (req, res) => res.status(201).json({ record: await commerce[`save${singular}`](null, req.body, req.thriftUser.id) })));
   router.put(`/admin/${plural}/:id`, asyncRoute(async (req, res) => res.json({ record: await commerce[`save${singular}`](schema.id.parse(req.params.id), req.body) })));
   router.delete(`/admin/${plural}/:id`, asyncRoute(async (req, res) => { const { version } = z.object({ version: z.number().int().min(0) }).strict().parse(req.body); await commerce[`delete${singular}`](schema.id.parse(req.params.id), version); res.json({ message: '已刪除' }); }));
 }

@@ -4,4 +4,5 @@ function serialize(doc) { const obj = doc.toObject ? doc.toObject() : doc; const
 function withOrderImages(order, products) {
   return { ...order, items: order.items.map(item => ({ ...item, image: item.image ?? products.get(item.product)?.images?.[0] ?? null })) };
 }
-module.exports = { publicUser, serialize, withOrderImages };
+function publicProduct({ createdBy, ...product }) { return product; }
+module.exports = { publicProduct, publicUser, serialize, withOrderImages };

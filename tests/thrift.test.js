@@ -23,6 +23,63 @@ describe('thrift standalone MongoDB shop', () => {
   beforeAll(async()=> { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri(), { dbName: 'thrift_test' }); await ensureThriftIndexes(); app = createApp(); },180000);
   beforeEach(async()=> { await Promise.all([User.deleteMany({}),Session.deleteMany({}),Store.deleteMany({}),Image.deleteMany({})]); admin=await account('admin');member=await account();image=String((await Image.create({ data:png,mime:'image/png',name:'test.png',owner:admin.user._id }))._id); });
   afterAll(async()=> { await mongoose.disconnect();await mongo?.stop(); });
+  it('only backfills missing product creators for a single administrator', async () => {
+    const { backfillCreators } = require('../scripts/migrate-thrift-product-creators');
+    const product = await addProduct();
+    expect(product).not.toHaveProperty('createdBy');
+    await commerce.mutate(state => { delete state.products[0].createdBy; });
+    const another = await account('admin');
+    await expect(backfillCreators()).rejects.toThrow('唯一');
+    await User.deleteOne({ _id: another.user._id });
+    expect(await backfillCreators()).toBe(1);
+    expect(await backfillCreators()).toBe(0);
+    expect((await commerce.read()).products[0].createdBy).toBe(admin.user.id);
+    expect((await call(null, 'get', '/catalog')).body.products[0]).not.toHaveProperty('createdBy');
+  });
+
+  it('notifies each creator once for only their own items after concurrent checkout', async () => {
+    const env = require('../src/config/env');
+    const original = { ...env };
+    const send = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ id: 'test' }));
+    try {
+      Object.assign(env, { resendApiKey: 'mock', contactFromEmail: 'sender@example.test' });
+      const second = await account('admin');
+      const first = await addProduct({ name: '第一商品', quantity: 2 });
+      const extra = await addProduct({ name: '第二商品' });
+      const other = (await call(second, 'post', '/admin/products', productInput({ name: '另一賣家' }))).body.record;
+      const edit = { ...productInput({ name: '另一賣家' }), version: 0 };
+      expect((await call(admin, 'put', '/admin/products/' + other.id, { ...edit, createdBy: admin.user.id })).status).toBe(422);
+      expect((await call(admin, 'put', '/admin/products/' + other.id, edit)).status).toBe(200);
+      const body = checkout([first, extra, other].map(p => ({ product: p.id, quantity: 1 })));
+      const orders = await Promise.all([1, 2].map(() => commerce.checkout(body, member.user)));
+      expect(orders[1].id).toBe(orders[0].id);
+      await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+      const messages = send.mock.calls.map(([, options]) => JSON.parse(options.body));
+      const firstMail = messages.find(mail => mail.to[0] === admin.user.email);
+      const secondMail = messages.find(mail => mail.to[0] === second.user.email);
+      expect(firstMail.text).toContain('第一商品');
+      expect(firstMail.text).toContain('第二商品');
+      expect(firstMail.text).toContain('NT$ 1000');
+      expect(firstMail.text).not.toContain('另一賣家');
+      expect(secondMail.text).toContain('另一賣家');
+      expect(secondMail.text).not.toContain('第一商品');
+      expect(JSON.stringify(messages)).not.toContain(orders[0].token);
+      expect(JSON.stringify(messages)).not.toContain(customer.contact.account);
+      const guest = checkout([{ product: first.id, quantity: 1 }]);
+      expect((await commerce.checkout(guest, null)).number).toBeTruthy();
+      await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(3));
+      await expect(commerce.checkout({ ...guest, key: crypto.randomUUID() }, null)).rejects.toMatchObject({ status: 409 });
+      expect(send).toHaveBeenCalledTimes(3);
+      await User.updateOne({ _id: second.user._id }, { $set: { status: 'suspended' } });
+      const { notifyOwners } = require('../src/thrift/services/orderEmail');
+      await notifyOwners(orders[0], new Map([[other.id, second.user.id]]));
+      expect(send).toHaveBeenCalledTimes(3);
+    } finally {
+      send.mockRestore();
+      Object.assign(env, original);
+    }
+  });
+
   it('preserves order image snapshots and resolves legacy thumbnails by product ID after deletion', async () => {
     const secondImage = String((await Image.create({ data: png, mime: 'image/png', name: 'second.png', owner: admin.user._id }))._id);
     const first = await addProduct({ name: '同名商品' });

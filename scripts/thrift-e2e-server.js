@@ -6,6 +6,7 @@ const bcrypt = require('bcrypt');
 async function main() {
   const mongo = await MongoMemoryServer.create();
   process.env.REGISTRATION_TO_EMAIL = '';
+  process.env.RESEND_API_KEY = '';
   process.env.MONGODB_CONNECT = mongo.getUri('thrift_e2e');
   process.env.LOG_LEVEL = 'error';
   process.env.PASSWORD_HASH = 'isolated-e2e-unused-secret';

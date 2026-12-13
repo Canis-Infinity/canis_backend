@@ -36,6 +36,8 @@ Self、Debt、Thrift 的公開註冊成功後，後端透過 Resend 寄送純文
 
 通知包含站名、名稱、信箱、台灣時間與帳號狀態。無效或重複申請、審核及管理腳本建立帳號不寄信。通知不阻塞註冊，暫時性錯誤會使用同一識別碼重試一次，最終失敗會記錄站別及錯誤狀態。程序中止不會自動補寄。
 
+Thrift 新訂單也會透過同一寄件服務通知各商品建立者，收件人依商品歸屬決定。部署與既有商品遷移見 [Thrift 說明](docs/thrift.md)。
+
 Dashboard 上傳的頭像會保存至 `public/uploads/profile`，Docker compose 已將整個 `public` 目錄掛載到主機，因此重建 container 不會遺失圖片。
 
 MongoDB / 可選 MySQL 建置方式請看 [docs/database.md](./docs/database.md)。
