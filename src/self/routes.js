@@ -286,11 +286,17 @@ router.post(
     message: { message: '匯出次數過多，請稍後再試' },
   }),
   wrap(async (req, res) => {
-    const { renderReport } = require('./report-pdf');
-    const delivery = z.enum(['download', 'email']).default('download').parse(req.body?.delivery);
-    const pdf = await renderReport(req.body, (id) =>
-      Image.findOne({ _id: id, owner: req.selfUser._id }).select('+data'),
-    );
+    const { renderReport, inputSchema } = require('./report-pdf');
+    const input = inputSchema.parse(req.body);
+    const { delivery } = input;
+    const pdf = await renderReport(input, async (id) => {
+      const filter = { _id: id, owner: req.selfUser._id };
+      if (delivery === 'email') {
+        const image = await Image.findOne(filter).select('preview');
+        if (image?.preview) return { data: image.preview, mime: 'image/webp' };
+      }
+      return Image.findOne(filter).select('+data');
+    });
     if (delivery === 'email') {
       const sent = await require('./report-email')(req.selfUser.email, pdf);
       if (!sent) throw fail(503, '無法確認寄送結果，請先查看信箱或稍後再試');

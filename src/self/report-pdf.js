@@ -1,12 +1,27 @@
 const { z } = require('zod');
+const sharp = require('sharp');
 const inputSchema = z.object({
   html: z.string().min(1).max(20 * 1024 * 1024),
   css: z.string().min(1).max(700000),
   theme: z.enum(['light', 'dark']),
+  delivery: z.enum(['download', 'email']).default('download'),
 });
+async function emailImage(bytes, size) {
+  const data = await sharp(bytes, { limitInputPixels: 60_000_000 })
+    .rotate()
+    .resize(size, size, { fit: 'inside', withoutEnlargement: true })
+    .flatten({ background: 'white' })
+    .jpeg({ quality: 76 })
+    .toBuffer();
+  return { mime: 'image/jpeg', data };
+}
+
 let active = 0;
 async function renderReport(input, getImage) {
-  const { html, css, theme } = inputSchema.parse(input);
+  const { html, css, theme, delivery } = input;
+  // Bound the total image resolution for long reports without discarding photos.
+  const imageCount = html.match(/<img\b/gi)?.length || 1;
+  const emailWidth = Math.max(480, Math.min(960, Math.floor(Math.sqrt(80_000_000 / imageCount))));
   if (active >= 2)
     throw Object.assign(new Error('報表產生中，請稍後再試'), { status: 429 });
   active++;
@@ -33,10 +48,11 @@ async function renderReport(input, getImage) {
           return await request.abort();
         const image = await getImage(match[1]);
         if (!image) return await request.respond({ status: 404, body: '' });
+        const attachment = delivery === 'email' ? await emailImage(image.data, emailWidth) : image;
         await request.respond({
           status: 200,
-          contentType: image.mime,
-          body: image.data,
+          contentType: attachment.mime,
+          body: attachment.data,
         });
       } catch {
         if (!request.isInterceptResolutionHandled())

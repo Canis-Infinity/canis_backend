@@ -31,7 +31,7 @@ function orderMessage(order, items) {
     status: '待確認',
     description: `訂單編號　${order.number}`,
     action: '前往訂單管理',
-    path: '/orders',
+    path: '/admin/orders',
     content: `<p style="margin:0 0 22px;font-size:14px;color:#58697f">下單時間　${escapeHtml(taipei.format(new Date(order.createdAt)))}</p>
     <table width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;font-size:14px;line-height:1.6">
     <thead><tr style="color:#58697f">

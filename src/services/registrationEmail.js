@@ -30,7 +30,7 @@ function notifyRegistration(site, { _id, name, email, createdAt, status }) {
       ? '收到一筆註冊申請，請前往使用者管理審核。'
       : '新會員已完成註冊，可直接登入商店。',
     action: pending ? '前往審核' : '查看使用者',
-    path: site === 'thrift' ? '/users' : '',
+    path: site === 'thrift' ? '/admin/users' : '/admin',
     content: `<table width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;font-size:15px;line-height:1.6;text-align:left">
     ${fields
       .map(
@@ -53,13 +53,24 @@ function notifyRegistration(site, { _id, name, email, createdAt, status }) {
 
 function notifyApproval(site, { _id, email, __v }) {
   const subject = `[${sites[site]}] 帳號審核已通過`;
-  const text = `您的 ${sites[site]} 帳號已通過審核，現在可以使用註冊信箱與密碼登入。`;
+  const description = `歡迎使用 ${sites[site]}，您的帳號已啟用。`;
+  const instructions = '請使用註冊時的電子信箱和密碼登入。';
+  const text = [subject, description, instructions].join('\n');
+  const html = notificationLayout({
+    site,
+    title: '帳號審核已通過',
+    status: '已啟用',
+    description,
+    content: `<p style="margin:0;font-size:16px;line-height:1.8">${instructions}</p>`,
+    action: `登入 ${sites[site]}`,
+    path: '/login',
+  });
   return deliver({
     site,
     event: 'approval',
     to: email,
     key: `approval-${site}-${_id}-${__v}`,
-    message: { subject, text },
+    message: { subject, text, html },
   });
 }
 

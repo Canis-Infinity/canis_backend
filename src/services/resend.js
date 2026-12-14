@@ -11,7 +11,7 @@ async function sendEmail({ to, key, message }) {
       'Content-Type': 'application/json',
       'Idempotency-Key': key,
     },
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(message.attachments?.length ? 15000 : 5000),
     body: JSON.stringify({
       ...message,
       from: env.contactFromEmail,

@@ -108,6 +108,8 @@ describe('notification delivery', () => {
       const approval = JSON.parse(send.mock.calls[1][1].body);
       expect(approval.to).toEqual([input.email]);
       expect(approval.subject).toContain('審核已通過');
+      expect(approval.html).toContain(`href="https://${slug}.example.test/login"`);
+      expect(approval.html).not.toContain('/admin');
       expect((await review(admin.status, 0)).status).toBeGreaterThanOrEqual(400);
       expect((await review('suspended', 1)).status).toBe(200);
       expect((await review(admin.status, 2)).status).toBe(200);
