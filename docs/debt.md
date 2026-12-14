@@ -62,3 +62,5 @@ PATCH /api/debt/auth/profile 需登入，以 JSON 的 name 欄位更新自己的
 - `src/debt/utils/`：HTTP 錯誤、版本檢查、cookie 與回應序列化。
 
 調整業務規則應放在 service；路由保留權限 middleware。API 路徑、回應格式、資料集合與樂觀鎖定版本均維持原有契約。
+
+管理員核准註冊申請後，系統會寄送電子郵件到申請人的註冊信箱。恢復停用帳號時不會重寄。

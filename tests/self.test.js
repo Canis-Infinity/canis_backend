@@ -197,6 +197,28 @@ describe('Self private journal', () => {
     await mongoose.disconnect();
     await mongo?.stop();
   });
+  it('emails only the signed-in account and reports delivery failures', async () => {
+    const env = require('../src/config/env');
+    const original = { ...env };
+    const render = vi.spyOn(require('../src/self/report-pdf'), 'renderReport')
+      .mockResolvedValue(Buffer.from('%PDF-test'));
+    const send = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ id: 'test' }));
+    const input = { delivery: 'email', to: other.user.email };
+    try {
+      Object.assign(env, { resendApiKey: 'test', contactFromEmail: 'sender@example.test' });
+      const response = await call(owner, 'post', '/report-pdf', input);
+      expect(response.body).toEqual({ sent: true });
+      const mail = JSON.parse(send.mock.calls[0][1].body);
+      expect(mail.to).toEqual([owner.user.email]);
+      expect(Buffer.from(mail.attachments[0].content, 'base64').toString()).toBe('%PDF-test');
+      send.mockResolvedValueOnce(new Response(null, { status: 403 }));
+      expect((await call(owner, 'post', '/report-pdf', input)).status).toBe(503);
+    } finally {
+      Object.assign(env, original);
+      render.mockRestore();
+      send.mockRestore();
+    }
+  });
   it.skipIf(!process.env.SELF_CHROMIUM_PATH)(
     'renders a PDF with owned images and rejects other users images',
     async () => {

@@ -6,6 +6,7 @@ const { ThriftUser: User, ThriftSession: Session, ThriftImage: Image, ensureThri
 const { asyncRoute, fail } = require('./utils/http');
 const { publicProduct, publicUser, withOrderImages } = require('./utils/serializers');
 const { getToken } = require('./utils/cookies');
+const accounts = require('./services/accounts');
 const sessions = require('./services/sessions');
 const commerce = require('./services/commerce');
 const schema = require('./validation');
@@ -62,9 +63,8 @@ router.put('/admin/orders/:id', asyncRoute(async (req, res) => res.json({ order:
 router.delete('/admin/orders/:id', asyncRoute(async (req, res) => { const { version } = z.object({ version: z.number().int().min(0) }).strict().parse(req.body); await commerce.deleteOrder(req.params.id, version); res.json({ message: '已刪除' }); }));
 router.patch('/admin/users/:id', asyncRoute(async (req, res) => {
   const { status, version } = z.object({ status: z.enum(['active', 'suspended']), version: z.number().int().min(0) }).strict().parse(req.body);
-  const user = await User.findOneAndUpdate({ _id: schema.id.parse(req.params.id), role: 'user', __v: version }, { $set: { status }, $inc: { __v: 1, credentialVersion: 1 } }, { new: true });
-  if (!user) throw fail(409, '帳號已變更，或此帳號為管理員');
-  await Session.deleteMany({ user: user._id }); res.json({ user: publicUser(user) });
+  const user = await accounts.reviewUser(schema.id.parse(req.params.id), status, version);
+  res.json({ user });
 }));
 router.delete('/admin/users/:id', asyncRoute(async (req, res) => {
   const { version } = z.object({ version: z.number().int().min(0) }).strict().parse(req.body);

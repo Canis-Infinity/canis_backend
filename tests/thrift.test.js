@@ -160,9 +160,20 @@ describe('thrift standalone MongoDB shop', () => {
     expect(projected.receipts).toBeUndefined();
     expect((await commerce.read()).orders).toHaveLength(1);
   });
-  it('registers active independent accounts and authenticates immediately',async()=>{
+  async function approve(email) {
+    const user = await User.findOne({ email });
+    expect(user.status).toBe('pending');
+    const path = `/admin/users/${user.id}`;
+    const input = { status: 'active', version: user.__v };
+    expect((await call(member, 'patch', path, input)).status).toBe(403);
+    expect((await call(admin, 'patch', path, input)).status).toBe(200);
+    expect((await call(admin, 'patch', path, input)).status).toBe(409);
+  }
+  it('requires approval before a new member can sign in',async()=>{
     const body={name:'新會員',email:'NEW@example.test',phone:'0912345678',contact,password:'test-password-2026'};
     expect((await call(null,'post','/auth/register',body)).status).toBe(201);
+    expect((await call(null,'post','/auth/login',{email:body.email,password:body.password})).status).toBe(403);
+    await approve(body.email.toLowerCase());
     const login=await call(null,'post','/auth/login',{email:body.email,password:body.password});
     expect(login.status).toBe(200);expect(login.body.user.status).toBe('active');expect(login.body.user.passwordHash).toBeUndefined();expect(login.headers['set-cookie'][0]).toContain('HttpOnly');
     expect((await call({cookie:'debt_session='+crypto.randomBytes(32).toString('hex')},'get','/auth/me')).status).toBe(401);
@@ -173,6 +184,7 @@ describe('thrift standalone MongoDB shop', () => {
     const threads = { platform: 'Threads', account: '@thrift-test' };
     const registration = await call(null, 'post', '/auth/register', { name: '新會員', email: 'threads@example.test', phone: '0912345678', contact: threads, password: 'test-password-2026' });
     expect(registration.status).toBe(201);
+    await approve('threads@example.test');
     const login = await call(null, 'post', '/auth/login', { email: 'threads@example.test', password: 'test-password-2026' });
     expect(login.status).toBe(200);
     expect(login.body.user.contact).toEqual(threads);

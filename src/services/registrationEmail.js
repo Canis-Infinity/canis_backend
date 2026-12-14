@@ -51,4 +51,16 @@ function notifyRegistration(site, { _id, name, email, createdAt, status }) {
   });
 }
 
-module.exports = { notifyRegistration };
+function notifyApproval(site, { _id, email, __v }) {
+  const subject = `[${sites[site]}] 帳號審核已通過`;
+  const text = `您的 ${sites[site]} 帳號已通過審核，現在可以使用註冊信箱與密碼登入。`;
+  return deliver({
+    site,
+    event: 'approval',
+    to: email,
+    key: `approval-${site}-${_id}-${__v}`,
+    message: { subject, text },
+  });
+}
+
+module.exports = { notifyRegistration, notifyApproval };

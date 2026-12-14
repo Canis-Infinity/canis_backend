@@ -10,11 +10,11 @@ const taipei = new Intl.DateTimeFormat('zh-TW', {
 });
 
 async function deliver({ site, event, to, key, message }) {
-  if (!to) return;
+  if (!to) return false;
   const context = { site, event };
   if (!z.email().safeParse(to).success) {
     logger.error(context, '通知收件人格式錯誤');
-    return;
+    return false;
   }
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -26,7 +26,7 @@ async function deliver({ site, event, to, key, message }) {
           { ...context, messageId: result.messageId },
           '通知已送交 Resend',
         );
-      return;
+      return result.status === 'sent';
     } catch (error) {
       const code = error.status;
       if (attempt === 0 && (!code || code === 429 || code >= 500)) {
@@ -34,7 +34,7 @@ async function deliver({ site, event, to, key, message }) {
         continue;
       }
       logger.error({ ...context, code: code || 'network' }, '通知寄送失敗');
-      return;
+      return false;
     }
   }
 }

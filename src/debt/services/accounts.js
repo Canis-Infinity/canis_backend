@@ -1,5 +1,5 @@
 const bcrypt = require('bcrypt');
-const { notifyRegistration } = require('../../services/registrationEmail');
+const { notifyRegistration, notifyApproval } = require('../../services/registrationEmail');
 const crypto = require('crypto');
 const { DebtUser } = require('../models');
 const schema = require('../validation');
@@ -96,10 +96,12 @@ async function reviewUser(reviewerId, userId, body) {
   };
   if (!allowed[user.status].includes(status))
     throw fail(422, '無效的帳號狀態變更');
+  const isApproval = status === 'approved' && user.status !== 'suspended';
   user.status = status;
   user.reviewedBy = reviewerId;
   user.reviewedAt = new Date();
   await user.save();
+  if (isApproval) void notifyApproval('debt', user);
   if (status !== 'approved') await sessions.revokeUser(user._id);
   return publicUser(user);
 }

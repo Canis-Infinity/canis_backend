@@ -1,5 +1,5 @@
 const bcrypt = require('bcrypt');
-const { notifyRegistration } = require('../../services/registrationEmail');
+const { notifyRegistration, notifyApproval } = require('../../services/registrationEmail');
 const crypto = require('crypto');
 const { ThriftUser } = require('../models');
 const schema = require('../validation');
@@ -15,12 +15,13 @@ const dummyHash = bcrypt.hashSync(
 async function register(body) {
   const input = schema.register.parse(body);
   const user = await ThriftUser.create({
+    status: 'pending',
     name: input.name,
     email: input.email, phone: input.phone, contact: input.contact,
     passwordHash: await bcrypt.hash(input.password, passwordCost)
   });
   void notifyRegistration('thrift', user);
-  return { message: '註冊成功，現在可以登入' };
+  return { message: '註冊申請已送出，審核通過後會以電子郵件通知您' };
 }
 
 async function login(body) {
@@ -33,6 +34,7 @@ async function login(body) {
     user?.passwordHash || dummyHash
   );
   if (!user || !valid) throw fail(401, '電子郵件或密碼不正確');
+  if (user.status === 'pending') throw fail(403, '帳號待審核，通過後會以電子郵件通知您');
   if (user.status !== 'active') {
     throw fail(403, '帳號已停用，請聯絡管理員');
   }
@@ -71,4 +73,18 @@ async function updateProfile(userId, body) {
   return publicUser(user);
 }
 
-module.exports = { register, login, changePassword, updateProfile };
+async function reviewUser(id, status, version) {
+  const user = await ThriftUser.findOne({ _id: id, role: 'user', __v: version });
+  if (!user) throw fail(409, '帳號已變更，或此帳號為管理員');
+  const isApproval = user.status === 'pending';
+  if (status === user.status || (isApproval && status !== 'active'))
+    throw fail(422, '無效的帳號狀態變更');
+  user.status = status;
+  user.credentialVersion++;
+  await user.save();
+  if (isApproval) void notifyApproval('thrift', user);
+  await sessions.revokeUser(user._id);
+  return publicUser(user);
+}
+
+module.exports = { reviewUser, register, login, changePassword, updateProfile };

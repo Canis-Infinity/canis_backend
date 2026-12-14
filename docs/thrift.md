@@ -19,13 +19,13 @@ npm run create-thrift-admin
 docker compose exec backend npm run create-thrift-admin
 ```
 
-一般會員註冊立即啟用。管理員可停用、重新啟用或刪除一般會員；管理員本身只能透過伺服器 CLI 管理。修改密碼或管理員重設後既有 session 失效。
+一般會員註冊後為 `pending`，登入回傳 403。管理員以 `PATCH /api/thrift/admin/users/:id` 提交 `status: active` 和目前的 `version` 核准後即可登入。既有會員狀態不變。管理員可停用、重新啟用或刪除一般會員；管理員本身只能透過伺服器 CLI 管理。修改密碼或管理員重設後既有 session 失效。
 
 ## API
 
 - `GET /catalog`：公開上架商品及分類。
 - `GET /images/:id`：商品圖片。
-- 公開註冊成功後帳號直接啟用，依設定寄送管理員通知。
+- 公開註冊成功後依設定寄送管理員審核通知。管理員核准註冊申請後，系統會寄送電子郵件到申請人的註冊信箱。恢復停用帳號時不會重寄。
 - `POST /auth/register|login|logout`、`GET /auth/me`、`PATCH /auth/profile`、`POST /auth/password`。
 - `POST /checkout`：訪客／會員下單，body 為 customer、items、note、UUID key。
 - `GET /orders`：僅本人會員訂單。

@@ -1,3 +1,4 @@
+const crypto = require('node:crypto');
 const request = require('supertest');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
@@ -70,14 +71,12 @@ describe('notification delivery', () => {
       const message = JSON.parse(options.body);
       expect(message.to).toEqual(['signup@example.test']);
       expect(message.subject).toContain(site);
-      expect(message.subject).toContain(
-        site === 'Thrift' ? '已啟用' : '待核准',
-      );
+      expect(message.subject).toContain('待核准');
       expect(message.text).toContain(input.email);
       expect(message.text).toContain(input.name);
       expect(message.html).toContain(input.name);
       expect(message.html).toContain(input.email);
-      expect(message.html).toContain(site === 'Thrift' ? '已啟用' : '待核准');
+      expect(message.html).toContain('待核准');
       const path = site === 'Thrift' ? '/admin/users' : '/admin';
       expect(message.html).toContain(
         `href="https://${site.toLowerCase()}.example.test${path}"`,
@@ -85,6 +84,34 @@ describe('notification delivery', () => {
       expect(options.body).not.toMatch(
         /test-password|0912345678|private-contact|passwordHash/,
       );
+      const slug = site.toLowerCase();
+      const models = require(`../src/${slug}/models`);
+      const User = models[`${site}User`];
+      const applicant = await User.findOne({ email: input.email });
+      const admin = await User.create({
+        name: '管理員', role: 'admin', email: 'admin@example.test',
+        passwordHash: 'unused', status: site === 'Thrift' ? 'active' : 'approved',
+      });
+      const token = crypto.randomBytes(32).toString('hex');
+      await models[`${site}Session`].create({
+        user: admin._id,
+        tokenHash: crypto.createHash('sha256').update(token).digest('hex'),
+        expiresAt: new Date(Date.now() + 60000),
+      });
+      const review = (status, version) => request(app)
+        .patch(`/api/${slug}/admin/users/${applicant.id}`)
+        .set(`X-${site}-Request`, '1')
+        .set('Cookie', `${slug}_session=${token}`)
+        .send({ status, version });
+      expect((await review(admin.status, 0)).status).toBe(200);
+      expect(send).toHaveBeenCalledTimes(2);
+      const approval = JSON.parse(send.mock.calls[1][1].body);
+      expect(approval.to).toEqual([input.email]);
+      expect(approval.subject).toContain('審核已通過');
+      expect((await review(admin.status, 0)).status).toBeGreaterThanOrEqual(400);
+      expect((await review('suspended', 1)).status).toBe(200);
+      expect((await review(admin.status, 2)).status).toBe(200);
+      expect(send).toHaveBeenCalledTimes(2);
     },
   );
   it('escapes profile data and omits invalid admin links', async () => {

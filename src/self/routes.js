@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const crypto = require('crypto');
 const bcrypt = require('bcrypt');
-const { notifyRegistration } = require('../services/registrationEmail');
+const { notifyRegistration, notifyApproval } = require('../services/registrationEmail');
 const multer = require('multer');
 const sharp = require('sharp');
 const resizeImage = (bytes, size) =>
@@ -272,6 +272,7 @@ router.patch(
     );
     if (!user) throw fail(409, '帳號已變更，請重新整理');
     if (status !== 'approved') await Session.deleteMany({ user: id });
+    else if (target.status !== 'suspended') void notifyApproval('self', user);
     res.json({ user: publicUser(user) });
   }),
 );
@@ -286,9 +287,15 @@ router.post(
   }),
   wrap(async (req, res) => {
     const { renderReport } = require('./report-pdf');
+    const delivery = z.enum(['download', 'email']).default('download').parse(req.body?.delivery);
     const pdf = await renderReport(req.body, (id) =>
       Image.findOne({ _id: id, owner: req.selfUser._id }).select('+data'),
     );
+    if (delivery === 'email') {
+      const sent = await require('./report-email')(req.selfUser.email, pdf);
+      if (!sent) throw fail(503, '無法確認寄送結果，請先查看信箱或稍後再試');
+      return res.json({ sent: true });
+    }
     res.type('application/pdf').send(pdf);
   }),
 );

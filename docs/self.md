@@ -45,3 +45,7 @@ stats=1 同時回傳 appetiteCount 與 appetiteAverage，依符合篩選的 diet
 GET /api/self/mood-trend 接受 from、to、period=day|week|month、timezone，最多 32 天；僅聚合目前帳號，day 按小時，其餘按日期輸出 key/score/count。
 GET /api/self/images/:id?size=thumbnail|preview|original，縮圖 480px、預覽 1600px，WebP；不傳 size 維持原圖。所有版本均驗證 session 與 owner、no-store。舊圖按需產生衍生版本，不改寫原圖。
 情緒新增可選 selfHarmUrge、suicideUrge（0–10 整數），selfHarmed、suicideAttempted（boolean）。缺少欄位代表未填寫，不能視為 0 或 false。
+
+管理員核准註冊申請後，系統會寄送電子郵件到申請人的註冊信箱。恢復停用帳號時不會重寄。
+
+`POST /api/self/report-pdf` 可選填 `delivery`，預設為 `download`。指定 `email` 時僅寄到目前登入者的信箱，PDF 以附件寄送。寄信服務接受後回傳 200 與 `{"sent":true}`，未設定或無法確認寄送時回傳 503。
