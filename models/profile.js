@@ -52,6 +52,4 @@ const profileSchema = new Schema(
   { timestamps: true }
 );
 
-profileSchema.index({ key: 1 }, { unique: true });
-
 module.exports = mongoose.model('Profile', profileSchema);

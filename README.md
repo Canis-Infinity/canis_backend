@@ -2,6 +2,10 @@
 
 Canis Den / Dashboard 共用 API，沿用 `iistw.com/backend` 的 Express、Mongo/Mongoose、JWT、Vitest 技術棧。這份 canis-world backend 已改成只需要 MongoDB。
 
+## 執行環境
+
+使用 Node.js 20.19.0 以上，正式容器沿用 Node.js 24。Mongoose 9 搭配 MongoDB Node.js 驅動 7，整合測試使用 mongodb-memory-server 12 的隔離資料庫。
+
 ## Port
 
 - Backend API: `7344`

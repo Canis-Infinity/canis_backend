@@ -14,7 +14,7 @@
     "test": "vitest run"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19.0"
   },
   "author": "",
   "license": "ISC",
@@ -22,13 +22,13 @@
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
-    "express": "^4.18.2",
+    "express": "^4.22.3",
     "express-rate-limit": "^8.7.0",
-    "joi": "^17.10.2",
+    "joi": "^17.13.9",
     "jsonwebtoken": "^9.0.2",
-    "moment": "^2.29.4",
+    "moment": "^2.31.0",
     "moment-timezone": "^0.5.43",
-    "mongoose": "^7.5.3",
+    "mongoose": "^9.13.6",
     "multer": "^1.4.5-lts.1",
     "passport": "^0.6.0",
     "passport-jwt": "^4.0.1",
@@ -38,11 +38,11 @@
     "puppeteer-core": "^25.19.0",
     "readline-sync": "^1.4.10",
     "sharp": "^0.35.5",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "mongodb-memory-server": "^11.3.0",
+    "mongodb-memory-server": "^12.0.0",
     "supertest": "^7.1.4",
-    "vitest": "^4.0.17"
+    "vitest": "^4.1.12"
   }
 }

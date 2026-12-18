@@ -32,6 +32,12 @@ describe('independent debt accounts and records', () => {
     [owner, other, admin] = await Promise.all([account(), account(), account('admin')]);
   });
   afterAll(async () => { await mongoose.disconnect(); await mongo?.stop(); });
+  it('keeps sanitized counts scoped to literal email values', async () => {
+    const count = (email) => DebtUser.countDocuments({ email }).setOptions({ sanitizeFilter: true });
+    await expect(count(owner.user.email)).resolves.toBe(1);
+    await expect(count({ $ne: null })).rejects.toMatchObject({ name: 'CastError' });
+    await expect(count({ $in: [other.user.email] })).rejects.toMatchObject({ name: 'CastError' });
+  });
   it('validates and persists custom payment methods for debts and repayments', async () => {
     for (const description of [undefined, '', '   ', '字'.repeat(101)]) {
       const result = await call(owner, 'post', '/debts', { ...input, payment: { method: 'other', description } });

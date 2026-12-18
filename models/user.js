@@ -35,13 +35,12 @@ const userSchema = new Schema({
 userSchema.index({ username: 1 });
 
 // 註冊時，將密碼加密
-userSchema.pre('save', async function (next) {
+userSchema.pre('save', async function () {
   const user = this;
   if (user.isNew || user.isModified('password')) {
     const hashValue = await bcrypt.hash(user.password, 10);
     user.password = hashValue;
   }
-  next();
 });
 
 // 登入時，將密碼解密

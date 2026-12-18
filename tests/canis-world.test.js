@@ -1,6 +1,7 @@
 const request = require('supertest');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcrypt');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const createApp = require('../src/app');
 const { user: User, canisWorld: CanisWorld } = require('../models');
@@ -15,6 +16,19 @@ describe('精選日常上限', () => {
     app = createApp();
   }, 180000);
   afterAll(async () => { await mongoose.disconnect(); await mongo?.stop(); });
+  it('建立帳號與變更密碼時雜湊密碼，更新其他欄位時保留原雜湊', async () => {
+    const user = await User.findOne({ username: 'tester' });
+    const hash = user.password;
+    expect(await bcrypt.compare('test-password', hash)).toBe(true);
+    user.firstName = '更新';
+    await user.save();
+    expect(user.password).toBe(hash);
+    user.password = 'updated-password';
+    await user.save();
+    const saved = await User.findById(user._id);
+    expect(await bcrypt.compare('updated-password', saved.password)).toBe(true);
+    expect(await bcrypt.compare('test-password', saved.password)).toBe(false);
+  });
   beforeEach(async () => {
     await CanisWorld.deleteMany({});
     await CanisWorld.create({ key: 'default', schemaVersion: 3, entries: Array.from({ length: 4 }, (_, i) => ({ title: `精選 ${i}`, featured: true })) });

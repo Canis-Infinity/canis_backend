@@ -151,6 +151,4 @@ const canisWorldSchema = new Schema(
   { timestamps: true },
 );
 
-canisWorldSchema.index({ key: 1 }, { unique: true });
-
 module.exports = mongoose.model("CanisWorld", canisWorldSchema);
