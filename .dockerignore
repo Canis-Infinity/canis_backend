@@ -1,4 +1,20 @@
-# Only the image recipe is needed; application files are mounted at runtime.
 **
-!Dockerfile
-!.dockerignore
+!package.json
+!package-lock.json
+!scripts
+!scripts/**
+!index.js
+!config
+!config/**
+!models
+!models/**
+!routes
+!routes/**
+!src
+!src/**
+!validation.js
+**/.env*
+**/*.pem
+**/*.key
+**/node_modules
+**/.next

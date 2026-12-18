@@ -37,7 +37,7 @@ NOTIFICATION_DOMAIN=canis.world
 
 ### 註冊通知
 
-Self、Debt、Thrift 的公開註冊成功後，後端透過 Resend 寄送 HTML 通知，並附上純文字版本。設置 `REGISTRATION_TO_EMAIL` 為管理員的單一信箱，沿用 `RESEND_API_KEY` 和 `CONTACT_FROM_EMAIL`，不使用聯絡表單收件人作為備援。留空即停用。修改環境變數後在伺服器執行 `docker compose up -d backend` 更新容器設定。
+Self、Debt、Thrift 的公開註冊成功後，後端透過 Resend 寄送 HTML 通知，並附上純文字版本。設置 `REGISTRATION_TO_EMAIL` 為管理員的單一信箱，沿用 `RESEND_API_KEY` 和 `CONTACT_FROM_EMAIL`，不使用聯絡表單收件人作為備援。留空即停用。修改環境變數後在伺服器執行 `docker compose up -d --build backend` 更新容器設定。
 
 通知包含站名、名稱、信箱、台灣時間與帳號狀態。無效或重複申請及管理腳本建立帳號不寄註冊通知。管理員核准註冊申請後，系統會寄送電子郵件到申請人的註冊信箱。恢復停用帳號時不會重寄。核准通知與 Self 報表寄送只需設定 Resend 金鑰與寄件人，不依賴管理員收件設定。通知不阻塞註冊，暫時性錯誤會使用同一識別碼重試一次，最終失敗會記錄站別及錯誤狀態。程序中止不會自動補寄。
 
@@ -72,7 +72,7 @@ npm run create-admin
 也可以直接在已啟動的 backend container 內建立：
 
 ```powershell
-docker exec -it backend_canis_world npm run create-admin
+docker exec -it backend_canis_world node scripts/create-admin.js
 ```
 
 也可以用參數建立或更新帳號：
@@ -90,7 +90,7 @@ npm run create-admin -- --username=canis22788 --email=admin@canis.world --lastNa
 ## Docker
 
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
 
 `/healthz` 是程序存活檢查；`/readyz` 只有在 MongoDB 已連線時才回傳 200。初次連線失敗時 backend 會每 5 秒自動重試。
@@ -107,3 +107,9 @@ npm test
 - 登入頁提供申請註冊，填寫名稱、電子郵件、密碼及確認密碼；與 debt 相同，需管理員核准後才能登入。
 - 管理員於 self「帳號審核」核准、拒絕或停用帳號；停用會撤銷登入階段。管理員不因此取得其他使用者紀錄。
 - 首次部署需先執行 backend 的 `node scripts/migrate-self-registration.js`：既有伺服器建立帳號保留核准狀態，最早建立的既有帳號設為管理員；重跑不重設既有審核結果。之後才重啟後端開放註冊。
+
+## 正式映像維護
+
+使用 Docker BuildKit 與 Node.js 24 多階段建置。更新程式後執行 `docker compose up -d --build`。更新基底時核對 Dockerfile 的版本及 SHA-256，執行 `docker compose build --pull --no-cache` 再執行 `docker compose up -d`，確保 Alpine 安全更新重新套用。正式映像不含 npm，請在有 npm 的建置環境執行 `npm audit`。
+
+僅掛載主機的 `public` 目錄以保留上傳檔。部署後驗證 `/healthz`、`/readyz` 及 Chromium PDF 匯出。
