@@ -23,6 +23,11 @@ describe('notification delivery', () => {
       .mockImplementation(async () => Response.json({ id: 'test-id' }));
     Object.assign(env, {
       resendApiKey: 'mock',
+      notificationFromEmail: {
+        self: 'Self <self@example.test>',
+        debt: 'Debt <debt@example.test>',
+        thrift: 'Thrift <thrift@example.test>',
+      },
       contactFromEmail: 'sender@example.test',
       contactToEmail: 'contact@example.test',
       registrationToEmail: 'signup@example.test',
@@ -69,6 +74,8 @@ describe('notification delivery', () => {
         new RegExp('^registration-' + site.toLowerCase() + '-'),
       );
       const message = JSON.parse(options.body);
+      const sender = `${site} <${site.toLowerCase()}@example.test>`;
+      expect(message.from).toBe(sender);
       expect(message.to).toEqual(['signup@example.test']);
       expect(message.subject).toContain(site);
       expect(message.subject).toContain('待核准');
@@ -106,6 +113,7 @@ describe('notification delivery', () => {
       expect((await review(admin.status, 0)).status).toBe(200);
       expect(send).toHaveBeenCalledTimes(2);
       const approval = JSON.parse(send.mock.calls[1][1].body);
+      expect(approval.from).toBe(sender);
       expect(approval.to).toEqual([input.email]);
       expect(approval.subject).toContain('審核已通過');
       expect(approval.html).toContain(`href="https://${slug}.example.test/login"`);
@@ -177,6 +185,7 @@ describe('notification delivery', () => {
     });
     expect(result.status).toBe('sent');
     expect(JSON.parse(send.mock.calls[0][1].body)).toMatchObject({
+      from: 'sender@example.test',
       to: ['contact@example.test'],
       reply_to: 'writer@example.test',
     });

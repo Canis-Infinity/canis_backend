@@ -32,6 +32,11 @@ const env = {
   corsOrigins: toList(process.env.CORS_ORIGINS),
   allowRegistration: process.env.ALLOW_REGISTRATION === 'true',
   resendApiKey: process.env.RESEND_API_KEY || '',
+  notificationFromEmail: {
+    self: process.env.SELF_FROM_EMAIL?.trim() || '',
+    debt: process.env.DEBT_FROM_EMAIL?.trim() || '',
+    thrift: process.env.THRIFT_FROM_EMAIL?.trim() || '',
+  },
   contactFromEmail: process.env.CONTACT_FROM_EMAIL || '',
   contactToEmail: process.env.CONTACT_TO_EMAIL || '',
   notificationDomain: process.env.NOTIFICATION_DOMAIN?.trim() || '',

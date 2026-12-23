@@ -205,10 +205,11 @@ describe('Self private journal', () => {
     const send = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ id: 'test' }));
     const input = { delivery: 'email', to: other.user.email, html: '<main/>', css: 'body{}', theme: 'light' };
     try {
-      Object.assign(env, { resendApiKey: 'test', contactFromEmail: 'sender@example.test' });
+      Object.assign(env, { resendApiKey: 'test', notificationFromEmail: { self: 'Self <self@example.test>' } });
       const response = await call(owner, 'post', '/report-pdf', input);
       expect(response.body).toEqual({ sent: true });
       const mail = JSON.parse(send.mock.calls[0][1].body);
+      expect(mail.from).toBe('Self <self@example.test>');
       expect(mail.to).toEqual([owner.user.email]);
       expect(mail.html).toContain('隱私提醒');
       expect(mail.html).toContain(mail.attachments[0].filename);

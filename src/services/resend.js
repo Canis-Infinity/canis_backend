@@ -1,7 +1,7 @@
 const env = require('../config/env');
 
-async function sendEmail({ to, key, message }) {
-  if (!env.resendApiKey || !env.contactFromEmail || !to)
+async function sendEmail({ from, to, key, message }) {
+  if (!env.resendApiKey || !from || !to)
     return { status: 'skipped', error: 'Resend 尚未設定' };
 
   const response = await fetch('https://api.resend.com/emails', {
@@ -14,7 +14,7 @@ async function sendEmail({ to, key, message }) {
     signal: AbortSignal.timeout(message.attachments?.length ? 15000 : 5000),
     body: JSON.stringify({
       ...message,
-      from: env.contactFromEmail,
+      from,
       to: [to],
     }),
   });

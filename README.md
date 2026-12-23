@@ -27,17 +27,22 @@ Compose 預設 CORS 已包含 `link.canis.world` 與 `dashboard.canis.world`。�
 
 ```bash
 RESEND_API_KEY=re_xxxxx
+SELF_FROM_EMAIL="Self <self@canis.world>"
+DEBT_FROM_EMAIL="Debt <debt@canis.world>"
+THRIFT_FROM_EMAIL="Thrift <thrift@canis.world>"
 CONTACT_FROM_EMAIL="Canis Den <contact@canis.world>"
 CONTACT_TO_EMAIL=admin@canis.world
 REGISTRATION_TO_EMAIL=
 NOTIFICATION_DOMAIN=canis.world
 ```
 
-`CONTACT_FROM_EMAIL` 的網域必須先在 Resend 驗證。Resend 金鑰只放 backend，不要放在 canis-den 的公開環境變數。未設定 Resend 時聯絡資料仍會保存，`emailDelivery.status` 會記為 `skipped`。
+各寄件地址的網域必須先在 Resend 驗證。Resend 金鑰只放 backend，不要放在 canis-den 的公開環境變數。未設定 Resend 時聯絡資料仍會保存，`emailDelivery.status` 會記為 `skipped`。
 
 ### 註冊通知
 
-Self、Debt、Thrift 的公開註冊成功後，後端透過 Resend 寄送 HTML 通知，並附上純文字版本。設置 `REGISTRATION_TO_EMAIL` 為管理員的單一信箱，沿用 `RESEND_API_KEY` 和 `CONTACT_FROM_EMAIL`，不使用聯絡表單收件人作為備援。留空即停用。修改環境變數後在伺服器執行 `docker compose up -d --build backend` 更新容器設定。
+註冊與審核通知依網站使用 `SELF_FROM_EMAIL`、`DEBT_FROM_EMAIL` 或 `THRIFT_FROM_EMAIL`。Self 回診摘要及 Thrift 訂單通知也使用各站的寄件人。若該站未設定寄件人，就不寄送，並記錄警告。`CONTACT_FROM_EMAIL` 僅供聯絡表單使用。
+
+Self、Debt、Thrift 的公開註冊成功後，後端透過 Resend 寄送 HTML 通知，並附上純文字版本。設置 `REGISTRATION_TO_EMAIL` 為管理員的單一信箱，共用 `RESEND_API_KEY`，不使用聯絡表單收件人作為備援。留空即停用。修改環境變數後在伺服器執行 `docker compose up -d --build backend` 更新容器設定。
 
 通知包含站名、名稱、信箱、台灣時間與帳號狀態。無效或重複申請及管理腳本建立帳號不寄註冊通知。管理員核准註冊申請後，系統會寄送電子郵件到申請人的註冊信箱。恢復停用帳號時不會重寄。核准通知與 Self 報表寄送只需設定 Resend 金鑰與寄件人，不依賴管理員收件設定。通知不阻塞註冊，暫時性錯誤會使用同一識別碼重試一次，最終失敗會記錄站別及錯誤狀態。程序中止不會自動補寄。
 

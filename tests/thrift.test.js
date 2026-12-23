@@ -42,7 +42,7 @@ describe('thrift standalone MongoDB shop', () => {
     const original = { ...env };
     const send = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ id: 'test' }));
     try {
-      Object.assign(env, { notificationDomain: 'example.test', resendApiKey: 'mock', contactFromEmail: 'sender@example.test' });
+      Object.assign(env, { notificationDomain: 'example.test', resendApiKey: 'mock', notificationFromEmail: { thrift: 'Thrift <thrift@example.test>' } });
       const second = await account('admin');
       const first = await addProduct({ name: '第一商品 <b>精選</b>', quantity: 2 });
       const extra = await addProduct({ name: '第二商品' });
@@ -55,6 +55,7 @@ describe('thrift standalone MongoDB shop', () => {
       expect(orders[1].id).toBe(orders[0].id);
       await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
       const messages = send.mock.calls.map(([, options]) => JSON.parse(options.body));
+      for (const mail of messages) expect(mail.from).toBe('Thrift <thrift@example.test>');
       const firstMail = messages.find(mail => mail.to[0] === admin.user.email);
       const secondMail = messages.find(mail => mail.to[0] === second.user.email);
       expect(firstMail.html).toContain('第一商品 &lt;b&gt;精選&lt;/b&gt;');

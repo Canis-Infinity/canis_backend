@@ -19,6 +19,7 @@ function createContactEmail(contact) {
 
 async function sendContactNotification(contact) {
   return sendEmail({
+    from: env.contactFromEmail,
     to: env.contactToEmail,
     key: `contact-${contact._id}`,
     message: { reply_to: contact.email, ...createContactEmail(contact) },

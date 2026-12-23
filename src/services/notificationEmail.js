@@ -1,5 +1,6 @@
 const { setTimeout: delay } = require('node:timers/promises');
 const { z } = require('zod');
+const env = require('../config/env');
 const logger = require('../utils/logger');
 const { sendEmail } = require('./resend');
 
@@ -11,6 +12,7 @@ const taipei = new Intl.DateTimeFormat('zh-TW', {
 
 async function deliver({ site, event, to, key, message }) {
   if (!to) return { sent: false };
+  const from = env.notificationFromEmail[site];
   const context = { site, event };
   if (!z.email().safeParse(to).success) {
     logger.error(context, '通知收件人格式錯誤');
@@ -18,7 +20,7 @@ async function deliver({ site, event, to, key, message }) {
   }
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const result = await sendEmail({ to, key, message });
+      const result = await sendEmail({ from, to, key, message });
       if (result.status === 'skipped')
         logger.warn(context, '通知未設定寄件服務');
       else
