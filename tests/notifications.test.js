@@ -124,6 +124,20 @@ describe('notification delivery', () => {
       expect(send).toHaveBeenCalledTimes(2);
     },
   );
+  it.each(['self', 'debt', 'thrift'])(
+    'skips %s registration mail when only other senders are configured',
+    async (site) => {
+      env.notificationFromEmail[site] = '';
+      await notifyRegistration(site, {
+        _id: 'registration',
+        name: '新會員',
+        email: 'sample@example.test',
+        createdAt: new Date(),
+        status: 'pending',
+      });
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
   it('escapes profile data and omits invalid admin links', async () => {
     env.notificationDomain = 'example.test/redirect';
     await notifyRegistration('self', {
