@@ -12,14 +12,14 @@ describe('report attachments', () => {
   });
 
   it('never falls back to the contact sender for Self reports', async () => {
-    Object.assign(env, { resendApiKey: 'test', notificationFromEmail: { self: '' }, contactFromEmail: 'contact@example.test' });
+    Object.assign(env, { notificationResendApiKey: 'test', notificationFromEmail: { self: '' }, contactFromEmail: 'contact@example.test' });
     const send = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected request'));
     await expect(sendReport('a@example.test', Buffer.from('%PDF'))).resolves.toBe(false);
     expect(send).not.toHaveBeenCalled();
   });
 
   it('rejects oversized attachments before sending and translates provider size errors', async () => {
-    Object.assign(env, { resendApiKey: 'test', notificationFromEmail: { self: 'sender@example.test' } });
+    Object.assign(env, { notificationResendApiKey: 'test', notificationFromEmail: { self: 'sender@example.test' } });
     const send = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 413 }));
     const error = { status: 422, message: expect.stringContaining('取消包含圖片') };
     await expect(sendReport('a@example.test', Buffer.alloc(28_000_001))).rejects.toMatchObject(error);

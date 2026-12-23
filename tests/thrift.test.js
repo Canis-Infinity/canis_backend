@@ -42,7 +42,7 @@ describe('thrift standalone MongoDB shop', () => {
     const original = { ...env };
     const send = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ id: 'test' }));
     try {
-      Object.assign(env, { notificationDomain: 'example.test', resendApiKey: 'mock', notificationFromEmail: { thrift: 'Thrift <thrift@example.test>' } });
+      Object.assign(env, { notificationDomain: 'example.test', notificationResendApiKey: 'mock', notificationFromEmail: { thrift: 'Thrift <thrift@example.test>' } });
       const second = await account('admin');
       const first = await addProduct({ name: '第一商品 <b>精選</b>', quantity: 2 });
       const extra = await addProduct({ name: '第二商品' });

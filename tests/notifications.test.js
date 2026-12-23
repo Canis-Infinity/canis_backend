@@ -22,7 +22,8 @@ describe('notification delivery', () => {
       .spyOn(globalThis, 'fetch')
       .mockImplementation(async () => Response.json({ id: 'test-id' }));
     Object.assign(env, {
-      resendApiKey: 'mock',
+      resendApiKey: 'contact-test',
+      notificationResendApiKey: 'notification-test',
       notificationFromEmail: {
         self: 'Self <self@example.test>',
         debt: 'Debt <debt@example.test>',
@@ -70,6 +71,7 @@ describe('notification delivery', () => {
       expect((await register(site, input)).status).toBe(409);
       expect(send).toHaveBeenCalledTimes(1);
       const options = send.mock.calls[0][1];
+      expect(options.headers.Authorization).toBe('Bearer notification-test');
       expect(options.headers['Idempotency-Key']).toMatch(
         new RegExp('^registration-' + site.toLowerCase() + '-'),
       );
@@ -113,6 +115,7 @@ describe('notification delivery', () => {
       expect((await review(admin.status, 0)).status).toBe(200);
       expect(send).toHaveBeenCalledTimes(2);
       const approval = JSON.parse(send.mock.calls[1][1].body);
+      expect(send.mock.calls[1][1].headers.Authorization).toBe('Bearer notification-test');
       expect(approval.from).toBe(sender);
       expect(approval.to).toEqual([input.email]);
       expect(approval.subject).toContain('審核已通過');
@@ -189,6 +192,17 @@ describe('notification delivery', () => {
     }
     expect(send).not.toHaveBeenCalled();
   });
+  it('does not use the contact key for notifications', async () => {
+    env.notificationResendApiKey = '';
+    await notifyRegistration('self', {
+      _id: 'registration',
+      name: '新會員',
+      email: 'sample@example.test',
+      createdAt: new Date(),
+      status: 'pending',
+    });
+    expect(send).not.toHaveBeenCalled();
+  });
   it('keeps contact recipients and reply addresses independent', async () => {
     const result = await sendContactNotification({
       _id: '123',
@@ -198,6 +212,7 @@ describe('notification delivery', () => {
       message: '內容',
     });
     expect(result.status).toBe('sent');
+    expect(send.mock.calls[0][1].headers.Authorization).toBe('Bearer contact-test');
     expect(JSON.parse(send.mock.calls[0][1].body)).toMatchObject({
       from: 'sender@example.test',
       to: ['contact@example.test'],

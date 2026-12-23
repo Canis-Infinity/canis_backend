@@ -20,7 +20,13 @@ async function deliver({ site, event, to, key, message }) {
   }
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const result = await sendEmail({ from, to, key, message });
+      const result = await sendEmail({
+        apiKey: env.notificationResendApiKey,
+        from,
+        to,
+        key,
+        message,
+      });
       if (result.status === 'skipped')
         logger.warn(context, '通知未設定寄件服務');
       else

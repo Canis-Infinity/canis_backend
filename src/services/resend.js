@@ -1,13 +1,11 @@
-const env = require('../config/env');
-
-async function sendEmail({ from, to, key, message }) {
-  if (!env.resendApiKey || !from || !to)
+async function sendEmail({ apiKey, from, to, key, message }) {
+  if (!apiKey || !from || !to)
     return { status: 'skipped', error: 'Resend 尚未設定' };
 
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${env.resendApiKey}`,
+      Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
       'Idempotency-Key': key,
     },
