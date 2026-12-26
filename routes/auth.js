@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const registerValidation = require('../validation').registerValidation;
 const loginValidation = require('../validation').loginValidation;
-const { memoryUpload } = require('../src/middlewares/upload');
+const { parseLoginFields } = require('../src/middlewares/upload');
 const { loginUser, registerUser } = require('../src/services/authService');
 const { createEventLog } = require('../src/services/eventLogService');
 const { authenticateNormal } = require('../src/middlewares/auth');
@@ -56,7 +56,7 @@ router.post('/register', async (req, res) => {
 });
 
 // 登入
-router.post('/login', memoryUpload.any(), async (req, res) => {
+router.post('/login', parseLoginFields, async (req, res) => {
   let { error } = loginValidation(req.body);
   if (error) {
     await recordAuthEvent(req, {

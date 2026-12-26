@@ -15,7 +15,14 @@ function createDiskUpload({ destination, filename, limits, fileFilter }) {
   return multer({ storage, limits, fileFilter });
 }
 
-const memoryUpload = multer();
+const loginFields = multer({ limits: { files: 0, fields: 2, fieldSize: 64 * 1024 } }).none();
+
+function parseLoginFields(req, res, next) {
+  loginFields(req, res, (error) => {
+    if (error) return res.status(400).send('登入表單僅接受帳號與密碼，請確認欄位格式與大小');
+    next();
+  });
+}
 
 const profileUploadDirectory = path.join(__dirname, '../../public/uploads/profile');
 fs.mkdirSync(profileUploadDirectory, { recursive: true });
@@ -71,7 +78,7 @@ function uploadCanisWorldMedia(req, res, next) {
 }
 
 module.exports = {
-  memoryUpload,
+  parseLoginFields,
   uploadProfileImage,
   uploadCanisWorldMedia,
 };

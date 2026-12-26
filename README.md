@@ -1,5 +1,7 @@
 # Canis Den Backend
 
+登入端點 `POST /api/user/login` 的 multipart 表單只接受 `username` 與 `password` 兩個文字欄位。每欄須小於 64 KiB，夾帶檔案、超過欄位數或解析失敗時回傳 HTTP 400。其他圖片上傳端點維持原有限制。
+
 Canis Den / Dashboard 共用 API，沿用 `iistw.com/backend` 的 Express、Mongo/Mongoose、JWT、Vitest 技術棧。這份 canis-world backend 已改成只需要 MongoDB。
 
 ## 執行環境
