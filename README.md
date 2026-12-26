@@ -120,6 +120,6 @@ npm test
 
 ## 正式映像維護
 
-使用 Docker BuildKit 與 Node.js 24 多階段建置。更新程式後執行 `docker compose up -d --build`。更新基底時核對 Dockerfile 的版本及 SHA-256，執行 `docker compose build --pull --no-cache` 再執行 `docker compose up -d`，確保 Alpine 安全更新重新套用。正式映像不含 npm，請在有 npm 的建置環境執行 `npm audit`。
+使用 Docker BuildKit 與 Node.js 24 多階段建置。開發與更新相依套件沿用 npm，只提交 package-lock.json。Docker 以固定摘要的 Bun 1.5.0 讀取 npm 鎖檔，使用 --frozen-lockfile 與 --ignore-scripts 安裝，不執行相依套件的安裝腳本。僅安裝正式依賴。正式容器不包含 Bun。更新程式後執行 `docker compose up -d --build`。更新基底時核對 Dockerfile 的版本及 SHA-256，執行 `docker compose build --pull --no-cache` 再執行 `docker compose up -d`，確保 Alpine 安全更新重新套用。正式映像不含 npm，請在有 npm 的建置環境執行 `npm audit`。
 
-僅掛載主機的 `public` 目錄以保留上傳檔。部署後驗證 `/healthz`、`/readyz` 及 Chromium PDF 匯出。
+僅掛載主機的 `public` 目錄以保留上傳檔。部署後驗證 `/healthz`、`/readyz` 及 PDFKit 中文報表匯出。

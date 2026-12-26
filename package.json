@@ -24,6 +24,7 @@
     "dotenv": "^16.3.1",
     "express": "^4.22.3",
     "express-rate-limit": "^8.7.0",
+    "htmlparser2": "^12.0.0",
     "joi": "^17.13.9",
     "jsonwebtoken": "^9.0.2",
     "moment": "^2.31.0",
@@ -33,9 +34,9 @@
     "passport": "^0.6.0",
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",
+    "pdfkit": "^0.21.0",
     "pino": "^9.0.0",
     "pino-http": "^10.0.0",
-    "puppeteer-core": "^25.19.0",
     "readline-sync": "^1.4.10",
     "sharp": "^0.35.5",
     "zod": "^4.6.7"

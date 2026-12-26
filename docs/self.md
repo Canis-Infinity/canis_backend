@@ -26,9 +26,9 @@ Docker：`docker exec -it backend_canis_world npm run create-self-user`。
 
 ## PDF 列印引擎
 
-`POST /api/self/report-pdf` 接收登入使用者的報表 HTML、CSS 與主題（JSON 請求總量最多 20 MB），以 Chromium print media 輸出 PDF。此上限僅適用 PDF 匯出，一般 JSON API 仍為 2 MB；圖片由後端讀取，不計入請求大小，下載版不限制產出的 PDF 檔案大小。禁用 JavaScript 與所有外部網路，只透過資料庫讀取本人附件。每分鐘最多 5 次、最多兩個並行工作；結束後關閉瀏覽器，不保存報表。
+`POST /api/self/report-pdf` 接收登入使用者的報表 HTML、CSS 與主題（JSON 請求總量最多 20 MB），後端只擷取文字、分類、統計與附件識別碼，由 PDFKit 以固定 A4 版型排版。CSS 與主題保留為相容欄位，不套用客戶端樣式。瀏覽器列印不受影響。此上限僅適用 PDF 匯出，一般 JSON API 仍為 2 MB；圖片由後端讀取，不計入請求大小，下載版不限制產出的 PDF 檔案大小。不執行 HTML 腳本或載入外部檔案，只透過資料庫讀取本人附件。每分鐘最多 5 次、最多兩個並行工作。每份報表在獨立工作執行緒產生，45 秒逾時。空內容、過深或過多標籤、無效圖片及逾時回傳 422。完成後不保存報表。
 
-部署：`docker compose up -d --build --force-recreate`。Dockerfile 安裝 Chromium 與 Noto CJK 字型；本機非 Docker 執行需以 `SELF_CHROMIUM_PATH` 指定 Chromium 路徑。
+部署：`docker compose up -d --build --force-recreate`。無須 Chromium 或 SELF_CHROMIUM_PATH。字型及 SIL OFL 1.1 授權位於 src/self/fonts，來源為 [Noto Sans CJK TC Regular](https://github.com/notofonts/noto-cjk/tree/main/Sans/OTF/TraditionalChinese)。
 
 ## 心情十分制與飲食紀錄
 

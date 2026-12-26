@@ -28,7 +28,7 @@ describe('report attachments', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it.skipIf(!process.env.SELF_CHROMIUM_PATH)('keeps an embedded image while reducing the mailed PDF', async () => {
+  it('keeps an embedded image while reducing the mailed PDF', async () => {
     const data = await sharp(crypto.randomBytes(1600 * 1200 * 3), {
       raw: { width: 1600, height: 1200, channels: 3 },
     }).png().toBuffer();

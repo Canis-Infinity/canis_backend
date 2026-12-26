@@ -224,17 +224,16 @@ describe('Self private journal', () => {
       send.mockRestore();
     }
   });
-  it.skipIf(!process.env.SELF_CHROMIUM_PATH)(
+  it(
     'renders a PDF with owned images and rejects other users images',
     async () => {
       const image = await Image.create({
         owner: owner.user._id,
         mime: 'image/png',
         name: 'test.png',
-        data: Buffer.from(
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6NmcAAAAASUVORK5CYII=',
-          'base64',
-        ),
+        data: await require('sharp')({
+          create: { width: 1, height: 1, channels: 3, background: '#fff' },
+        }).png().toBuffer(),
       });
       const input = {
         theme: 'light',

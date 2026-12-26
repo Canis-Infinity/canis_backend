@@ -10,7 +10,6 @@ services:
       - ./.env
     environment:
       PORT: 7344
-      SELF_CHROMIUM_PATH: /usr/bin/chromium
       MONGODB_CONNECT: ${MONGODB_CONNECT:-mongodb://127.0.0.1:27017/canis_world}
     extra_hosts:
       - "host.docker.internal:host-gateway"
